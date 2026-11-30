@@ -886,6 +886,117 @@ def test_app_shows_trends():
         time.monotonic_ns = real
 
 
+# ------------------------------------------------------------------ running for weeks
+
+def test_failed_try_before_a_client_exists_doesnt_spin():
+    """A try that fails while making the client (out of memory) must not crash connect()
+    or make it try again every frame."""
+    real = time.monotonic_ns
+    clk = Clock()
+    try:
+        app = make_app(clk)
+        calls = []
+
+        def broken(host):
+            calls.append(host)
+            raise MemoryError("no room")
+        app.link._client = broken
+        run(app, clk, 3)
+        assert app.link.client is None and app.mqtt_misses >= 1
+        assert len(calls) <= 4, calls          # one round (2 addresses + her name), not 75
+    finally:
+        time.monotonic_ns = real
+
+
+def test_wifi_blip_lets_go_of_the_socket():
+    real = time.monotonic_ns
+    clk = Clock()
+    try:
+        app = make_app(clk)
+        run(app, clk, 2)
+        old = app.link.client
+        assert old in fake.BROKER.clients
+        app.net.esp.is_connected = False
+        run(app, clk, 1)
+        assert old not in fake.BROKER.clients and (app.link.client is None or app.link.client is not old)
+        run(app, clk, 20)
+        assert app.link.client is not None and len(fake.BROKER.clients) == 1
+    finally:
+        time.monotonic_ns = real
+
+
+def test_second_wifi_when_the_first_is_out_of_range():
+    real = time.monotonic_ns
+    clk = Clock()
+    try:
+        app = make_app(clk, {"ssid": "HomeWiFi", "password": "x", "ssid2": "ExtenderWiFi",
+                             "password2": "y", "timezone": "UTC", "mqtt_hosts": "192.168.1.50"})
+        assert [n[0] for n in app.net.nets] == ["HomeWiFi", "ExtenderWiFi"]
+        app.net.esp.visible = {"ExtenderWiFi"}
+        run(app, clk, 120, fps=5)
+        assert app.net.esp.joined == "ExtenderWiFi" and app.link.client is not None
+    finally:
+        time.monotonic_ns = real
+
+
+def test_follows_chatty_to_her_wifi():
+    real = time.monotonic_ns
+    clk = Clock()
+    try:
+        app = make_app(clk, {"ssid": "HomeWiFi", "password": "x", "ssid2": "ExtenderWiFi",
+                             "password2": "y", "timezone": "UTC", "mqtt_hosts": "192.168.1.50"})
+        fake.BROKER.post("chatty/hub", {"wifi": "ExtenderWiFi", "lan": ["192.168.1.50"]})
+        run(app, clk, 2)
+        assert app.link.note["wifi"] == "ExtenderWiFi" and app.net.esp.joined == "HomeWiFi"
+        fake.BROKER.reachable = set()          # she moved: not on this WiFi any more
+        app.link.drop()
+        run(app, clk, 200, fps=5)
+        assert app.net.esp.joined == "ExtenderWiFi"
+    finally:
+        time.monotonic_ns = real
+
+
+def test_chip_gets_a_fresh_start_when_chatty_stays_away():
+    real = time.monotonic_ns
+    clk = Clock()
+    try:
+        app = make_app(clk)
+        fake.BROKER.reachable = set()
+        run(app, clk, 900, fps=2)
+        assert app.net.esp.resets >= 1
+        assert app.net.connected()             # and it joined again afterwards
+    finally:
+        time.monotonic_ns = real
+
+
+def test_label_reuses_its_picture():
+    real = time.monotonic_ns
+    clk = Clock()
+    try:
+        label = make_app(clk).screen.date
+        label.text = "11/29"
+        first = label[0].bitmap
+        label.text = "11/30"                   # same size: drawn into the same picture
+        assert label[0].bitmap is first and len(label) == 1
+        label.text = "12/1"
+        assert label[0].bitmap is not first and len(label) == 1
+    finally:
+        time.monotonic_ns = real
+
+
+def test_roll_call_has_a_limit():
+    n = news.News("matrix")
+    for i in range(40):
+        n.message("chatty/nodes/n%d/status" % i, '{"state":"online"}', NOW, 0)
+    assert len(n.nodes) == news.MAX_NODES
+
+
+def test_hub_note_keeps_her_wifi():
+    note = hub.note_from('{"wifi": "HomeWiFi", "lan": ["192.168.1.5"]}')
+    assert note["wifi"] == "HomeWiFi"
+    assert hub.unpack(hub.pack("192.168.1.5", note))[1]["wifi"] == "HomeWiFi"
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):

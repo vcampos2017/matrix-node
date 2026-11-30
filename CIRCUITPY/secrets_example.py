@@ -3,6 +3,8 @@
 secrets = {
     "ssid": "HomeWiFi",                 # your WiFi name
     "password": "your-wifi-password",
+    # "ssid2": "ExtenderWiFi",          # optional backup WiFi (and "ssid3"): tried when the
+    # "password2": "its-password",      # first is out of range, or when Chatty moved there
     "timezone": "America/New_York",     # or "-07:00"; see chatty_clock.py for the names
     "latitude": 40.0,                   # optional: moonrise / moonset (stays on the board)
     "longitude": -100.0,

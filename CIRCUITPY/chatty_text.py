@@ -149,20 +149,25 @@ class Label(displayio.Group):
         parts = [f.glyph(ch) or f.glyph(" ") for ch in text]
         w = self.pad[0] + self.pad[1] + sum(g[6] for g in parts if g)
         h = max(f.ascent + f.descent, 1)
-        while len(self):
-            self.pop()
         self.width = w
-        if w <= 0:
-            return
-        bmp = displayio.Bitmap(w, h, 2)
+        bmp = self[0].bitmap if len(self) else None
+        if bmp is not None and bmp.width == w and bmp.height == h:
+            bmp.fill(0)         # same size (the clock, the date): no new memory each minute
+        else:
+            while len(self):
+                self.pop()
+            if w <= 0:
+                return
+            bmp = displayio.Bitmap(w, h, 2)
         x = self.pad[0]
         for g in parts:
             if g:
                 _blit(bmp, g, x + g[4], f.ascent - g[3] - g[5])
                 x += g[6]
-        tile = displayio.TileGrid(bmp, pixel_shader=self.pal)
-        tile.y = -(f.ascent - f.ascent // 2)
-        self.append(tile)
+        if not len(self):
+            tile = displayio.TileGrid(bmp, pixel_shader=self.pal)
+            tile.y = -(f.ascent - f.ascent // 2)
+            self.append(tile)
 
 
 def _blit(dest, g, x, y):

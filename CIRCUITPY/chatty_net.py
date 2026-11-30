@@ -23,13 +23,51 @@ TOPICS = ("chatty/hub", "chatty/clock", "chatty/tides", "chatty/trends", "chatty
           "chatty/nodes/lightning/data", "chatty/nodes/greenhouse/data")
 
 
+def saved_networks(ssid, password):
+    """[(ssid, password), ...]: the main WiFi, then ssid2 / ssid3 from secrets.py if set."""
+    out = [(ssid, password)] if ssid else []
+    for n in ("2", "3"):
+        name = setting("ssid" + n)
+        if name and name not in [x[0] for x in out]:
+            out.append((name, setting("password" + n, "")))
+    return out
+
+
 class Net:
-    """The ESP32 WiFi co-processor, used directly (no adafruit_matrixportal.network)."""
+    """The ESP32 WiFi co-processor, used directly (no adafruit_matrixportal.network).
+    With more than one saved WiFi, 2 failed joins in a row move on to the next one."""
 
     def __init__(self, ssid, password):
-        self.ssid, self.password = ssid, password
+        self.nets = saved_networks(ssid, password)
+        self.i = 0
         self.esp = None
         self.fails = 0
+        self.here = 0           # failed joins in a row on the current network
+
+    @property
+    def ssid(self):
+        return self.nets[self.i][0] if self.nets else None
+
+    def prefer(self, name):
+        """Switch to the saved WiFi called name (Chatty's). True when that is a change."""
+        for i, net in enumerate(self.nets):
+            if net[0] == name and i != self.i:
+                print("Chatty is on another saved WiFi: switching")
+                self.i, self.here = i, 0
+                try:
+                    self.esp.disconnect()
+                except Exception:
+                    pass
+                return True
+        return False
+
+    def restart(self):
+        """Reset the WiFi chip (it forgets its sockets too); the next connect() rejoins."""
+        print("Resetting the WiFi chip")
+        try:
+            self.esp.reset()
+        except Exception as ex:
+            print("  reset:", repr(ex))
 
     def setup(self):
         from adafruit_esp32spi import adafruit_esp32spi
@@ -48,19 +86,21 @@ class Net:
     def connect(self):
         if self.connected():
             return True
-        if not self.ssid:
+        if not self.nets:
             print("No WiFi name (ssid) in secrets.py")
             return False
         try:
             if self.fails and self.fails % 4 == 0:
-                print("Resetting the WiFi chip")
-                self.esp.reset()
-            print("Joining WiFi...")
-            self.esp.connect_AP(self.ssid, self.password)
+                self.restart()
+            print("Joining WiFi" + (" " + str(self.i + 1) if len(self.nets) > 1 else "") + "...")
+            self.esp.connect_AP(self.nets[self.i][0], self.nets[self.i][1])
         except Exception as ex:
             print("WiFi didn't connect:", repr(ex))
         ok = self.connected()
         self.fails = 0 if ok else self.fails + 1
+        self.here = 0 if ok else self.here + 1
+        if self.here >= 2 and len(self.nets) > 1:
+            self.i, self.here = (self.i + 1) % len(self.nets), 0
         return ok
 
     def pool(self):
@@ -178,6 +218,7 @@ class Link:
     def connect(self):
         """Try each known address once. True when connected."""
         for host in hub.to_try(self.last_good, self.note, self.configured):
+            client = None
             gc.collect()
             try:
                 print("Looking for Chatty at", host, "- free memory", free())
@@ -196,7 +237,7 @@ class Link:
             except Exception as ex:
                 print("  no:", repr(ex))
                 self._close(client)
-                client = None
+                client = None       # noqa: F841 (frees it before the next try)
                 gc.collect()
         return False
 
@@ -251,9 +292,7 @@ class Link:
             return False
 
     def drop(self):
-        try:
-            if self.client:
-                self.client.disconnect()
-        except Exception:
-            pass
+        """Let go of the connection and its socket (the WiFi chip has only a few)."""
+        if self.client:
+            self._close(self.client)
         self.client = None
