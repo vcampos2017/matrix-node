@@ -40,7 +40,7 @@ def split_hosts(text):
 
 
 def note_from(payload):
-    """Chatty's chatty/hub note -> {"lan": [...], "known": [...]} (addresses only)."""
+    """Chatty's chatty/hub note -> {"lan": [...], "known": [...], "wifi": her WiFi name}."""
     try:
         body = json.loads(payload)
     except (ValueError, TypeError):
@@ -50,7 +50,8 @@ def note_from(payload):
     lan = [str(a)[:40] for a in (body.get("lan") or []) if a][:3]
     known = body.get("known") or {}
     known = [str(a)[:40] for a in known.values() if a][:4] if isinstance(known, dict) else []
-    return {"lan": lan, "known": known}
+    wifi = body.get("wifi")
+    return {"lan": lan, "known": known, "wifi": str(wifi)[:32] if wifi else ""}
 
 
 def to_try(last_good, note, configured):

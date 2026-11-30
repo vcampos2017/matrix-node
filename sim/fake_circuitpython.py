@@ -223,15 +223,23 @@ class FakeESP:
         self.utc = utc
         self.is_connected = False
         self.rssi = -62
+        self.visible = None         # WiFi names in range (None = any)
+        self.joined, self.resets = None, 0
 
     def connect_AP(self, ssid, password, *a, **k):
-        self.is_connected = True
+        if self.visible is not None and ssid not in self.visible:
+            raise ConnectionError("No such ssid", ssid)
+        self.is_connected, self.joined = True, ssid
+
+    def disconnect(self):
+        self.is_connected = False
 
     def get_time(self):
         return int(self.utc())
 
     def reset(self):
-        pass
+        self.resets += 1
+        self.is_connected = False
 
 
 class FakeDisplay:

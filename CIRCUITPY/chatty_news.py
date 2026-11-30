@@ -37,6 +37,7 @@ RAIN_QUIET = 20 * 60        # no tips for this long (and rate 0): the rain stopp
 STRIKE_FRESH = 3 * 60       # a strike newer than this flashes the panel
 STRIKE_CARD = 30 * 60       # ...and gets a card for this long
 NODE_QUIET = 3 * 60 + 30    # 3 missed heartbeats (plus a little) = quiet
+MAX_NODES = 12              # names kept for the roll call (a stray topic can't grow it)
 
 
 def _num(value):
@@ -121,7 +122,7 @@ class News:
             return []
         name, kind = parts[2], parts[3]
         if kind == "status":
-            if name != self.me:
+            if name != self.me and (name in self.nodes or len(self.nodes) < MAX_NODES):
                 state = str(body.get("state", "online")).lower()
                 node = self.nodes.get(name) or {}
                 node.update({"online": state != "offline", "got": mono,

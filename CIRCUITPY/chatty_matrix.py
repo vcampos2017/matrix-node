@@ -22,6 +22,7 @@ Buttons: UP = next card now. DOWN = back to the clock (and no cards for 2 minute
 
 Settings, in secrets.py (or settings.toml with the same names in capitals):
     ssid, password         WiFi (secrets.py only, never in the repo)
+    ssid2, password2       optional backup WiFi (ssid3 too); it follows Chatty there
     timezone               e.g. "America/New_York" or "-07:00" (chatty_clock.py has the list)
     latitude, longitude    for moonrise / moonset (optional; stays on the board)
     mqtt_hosts             Chatty's home address(es), comma-separated
@@ -75,6 +76,8 @@ NIGHT_LEVEL = 0.25
 QUIET_AFTER_DOWN_S = 120
 RSSI_EVERY_MS = 30000
 CLOCK_REDRAW_MS = 5000
+MQTT_MISSES_RESET = 6      # rounds without Chatty before the WiFi chip gets a fresh start
+OUT_OF_MEMORY_RESET = 100  # frames in a row out of memory: start the board over
 
 
 class Buttons:
@@ -155,6 +158,7 @@ class App(Library):
         self.next_wifi = self.next_mqtt = t
         self.wifi_gap = 15000
         self.mqtt_gap = 5000
+        self.mqtt_misses = 0
         self.next_loop = t
         self.next_beat = t
         self.next_clock = 0
@@ -242,8 +246,9 @@ class App(Library):
 
     def network(self, t):
         if not self.net.connected():
-            self.link.client = None
+            self.link.drop()            # its socket too, or each WiFi blip keeps one
             if t >= self.next_wifi:
+                self.next_wifi = t + self.wifi_gap     # set first: an error can't make it spin
                 if self.net.connect():
                     self.wifi_gap = 15000
                     self.next_mqtt = t
@@ -258,11 +263,14 @@ class App(Library):
             self.next_rssi = t + RSSI_EVERY_MS
         if not self.link.client:
             if t >= self.next_mqtt:
+                self.next_mqtt = t + self.mqtt_gap
                 if self.link.connect():
                     self.mqtt_gap = 5000
                     self.next_beat = 0
+                    self.mqtt_misses = 0
                 else:
                     self.mqtt_gap = min(self.mqtt_gap * 2, 120000)
+                    self.missed_chatty()
                 self.next_mqtt = now_ms() + self.mqtt_gap
             return
         if t >= self.next_loop:
@@ -272,6 +280,18 @@ class App(Library):
         if t >= self.next_beat:
             self.heartbeat()
             self.next_beat = now_ms() + HEARTBEAT_S * 1000
+
+    def missed_chatty(self):
+        """Chatty didn't answer at any address: follow her to her WiFi if it's a saved one
+        (her chatty/hub note names it), and now and then give the WiFi chip a fresh start."""
+        self.mqtt_misses += 1
+        if self.mqtt_misses % 3 == 0:
+            note = self.link.note or {}
+            if self.net.prefer(note.get("wifi")):
+                self.next_wifi = now_ms()
+                return
+        if self.mqtt_misses % MQTT_MISSES_RESET == 0:
+            self.net.restart()
 
     def step(self):
         t = now_ms()
@@ -363,12 +383,20 @@ class App(Library):
             self.sync()
         self.next_clock = 0
         self.until = now_ms() + int(self.deck.entries[max(self.deck.i, 0)][1] * 1000)
+        short = 0
         while True:
             start = now_ms()
             try:
                 self.step()
+                short = 0
             except MemoryError:
                 gc.collect()
+                short += 1
+                if short >= OUT_OF_MEMORY_RESET:
+                    # memory too broken up to go on: a clean start beats a frozen panel
+                    print("Out of memory again and again: restarting")
+                    import microcontroller
+                    microcontroller.reset()
             except Exception as ex:
                 print("Oops:", repr(ex))
                 time.sleep(1)

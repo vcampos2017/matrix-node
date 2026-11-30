@@ -56,3 +56,10 @@
   STEDY green) and, when the greenhouse moved 5+ F in 2 h or Chatty has a frost / cold-snap heads-up,
   "41F / -6F / FROST". Card name `trend` in the `cards` line (in DEFAULT after greenhouse); Chatty's heads-ups
   also join the news round. Colors go through dim(), so it glows red at night like everything else.
+- Long runs (2026-11-30): a failed MQTT try before its client existed no longer crashes into a
+  retry every frame (backoff is set before each try); a WiFi drop closes the old MQTT socket (the
+  ESP32 has only a few); 6 rounds without Chatty reset the WiFi chip; 100 out-of-memory frames in a
+  row restart the board; labels redraw into the same bitmap when the size is unchanged (less heap
+  churn); the roll call keeps at most 12 names. Optional `ssid2`/`password2` (and 3) in secrets.py:
+  2 failed joins move to the next WiFi, and after 3 rounds without Chatty it switches to the saved
+  WiFi her `chatty/hub` note names ("wifi", kept in nvm).
