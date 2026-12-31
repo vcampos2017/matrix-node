@@ -63,3 +63,7 @@
   churn); the roll call keeps at most 12 names. Optional `ssid2`/`password2` (and 3) in secrets.py:
   2 failed joins move to the next WiFi, and after 3 rounds without Chatty it switches to the saved
   WiFi her `chatty/hub` note names ("wifi", kept in nvm).
+- Number Board card (2026-12-31, with chatty-node's records.py `Sharer`): `chatty_numbers.py` reads retained
+  `chatty/numbers` (older than 2 h = skipped): Chatty already cuts each slide to 3 lines of 5 letters
+  ("HIGH / 78F / 12DAY"; a record glows gold, "REC!"), then "BOTTM / LINE / WARM" when the day isn't ordinary.
+  Card name `numbers` in the `cards` line (in DEFAULT after trend). Preview: `numbers-*` pictures.

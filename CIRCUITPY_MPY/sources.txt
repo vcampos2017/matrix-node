@@ -1,13 +1,14 @@
 chatty_art.py 761224045ced7990
 chatty_bits.py 0e3865bccca51943
-chatty_cards.py d3e60de0ef23e4c9
+chatty_cards.py 24a15693dc9d35f8
 chatty_clock.py 822a2f916847c65c
 chatty_hub.py 39a2210e7217eed6
-chatty_library.py 983b4fd0c49acce5
+chatty_library.py 601a3445bff8dbc6
 chatty_matrix.py 2a057e98bbbf2112
 chatty_moon.py 109d57318c49e0fa
-chatty_net.py 0d0662e3fc2d4332
+chatty_net.py 4e9d66108dd6ec23
 chatty_news.py 89e4ef1dd189ced5
+chatty_numbers.py 36f65832630320e1
 chatty_panels.py dbc3cfa3706cb493
 chatty_redmoon.py 4563e4334e010de8
 chatty_screen.py ac7b16d4eafddb11

@@ -19,6 +19,8 @@ A moon clock that is also a node on Chatty's network.
     board makes no web requests, the web library doesn't fit next to MQTT. Its clock
     comes from the WiFi chip's time server, or from Chatty's `chatty/clock`.
   - `greenhouse`: temperature, dry / ok / wet, and the soil moisture percent.
+  - `numbers`: Chatty's Number Board, today's numbers against her record book
+    ("HIGH / 78F / 12DAY", a record in gold), then the bottom line (`chatty/numbers`).
   - `roll`: roll call, a dot per node: green online, red quiet, amber said a proper
     goodbye (reboot or shutdown) and isn't back yet.
   - `sun`: today's sunrise, sunset and how long the day is.
@@ -51,6 +53,7 @@ board's small memory), then `mqtt_hosts` from secrets.py, then `chatty-node`.
 | `chatty_tide.py` | Chatty's tide news -> the tide card (tested) |
 | `chatty_net.py` | WiFi (ESP32) and MQTT, old or new Adafruit libraries |
 | `chatty_news.py` | MQTT news -> cards (tested on a computer) |
+| `chatty_numbers.py` | Chatty's Number Board cards (tested) |
 | `chatty_moon.py` | moon phase, moonrise, moonset, sunrise, sunset (tested) |
 | `chatty_clock.py` | time zones and daylight saving (tested) |
 | `chatty_hub.py` | finding Chatty's board (tested) |

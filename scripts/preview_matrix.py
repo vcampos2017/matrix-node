@@ -28,6 +28,7 @@ fake.install({})
 import chatty_bits  # noqa: E402
 import chatty_cards as cards  # noqa: E402
 import chatty_trend as trend  # noqa: E402
+import chatty_numbers as numbers  # noqa: E402
 import chatty_clock as clock  # noqa: E402
 import chatty_news as news  # noqa: E402
 import chatty_screen  # noqa: E402
@@ -156,6 +157,11 @@ def main(out):
         for i, card in enumerate(trend.cards(trends)):
             s.show_card(card)
             shots.append(("trend-" + ("pressure", "greenhouse")[i] + "-" + tag, paint(s)))
+        board = {"word": "WARM", "cards": [{"lines": ["HIGH", "90F", "REC!"], "arrow": "up", "rec": True},
+                                           {"lines": ["MB", "1004", "9DAYS"], "arrow": "down"}]}
+        for i, card in enumerate(numbers.cards(board)):
+            s.show_card(card)
+            shots.append(("numbers-" + str(i + 1) + "-" + tag, paint(s)))
         roll.show(n.roll(2))
         shots.append(("card-roll-" + tag, paint(s)))
         s.show_card(n.cards(now, 2, hm)[1])
