@@ -13,6 +13,7 @@ import chatty_clock as clock
 import chatty_moon as moonmath
 import chatty_tide as tide
 import chatty_trend as trend
+import chatty_numbers as numbers
 from chatty_bits import now_ms
 
 
@@ -49,11 +50,15 @@ class Library:
         if topic in ("chatty/clock", "chatty/tides"):
             self._chatty_feed(topic, text)
             return
-        if topic == "chatty/trends":
+        if topic in ("chatty/trends", "chatty/numbers"):
             try:
-                self.trends = json.loads(text) if text else None
+                body = json.loads(text) if text else None
             except (ValueError, TypeError):
-                self.trends = None
+                body = None
+            if topic == "chatty/trends":
+                self.trends = body
+            else:
+                self.numbers = body
             return
         utc = self.utc()
         for event in self.news.message(topic, text, utc, now_ms() // 1000):
@@ -119,6 +124,8 @@ class Library:
             return cards or None
         if name == "trend":
             return trend.cards(trend.fresh(getattr(self, "trends", None), utc), seconds) or None
+        if name == "numbers":
+            return numbers.cards(numbers.fresh(getattr(self, "numbers", None), utc), seconds) or None
         if name == "roll":
             return self.news.roll(mono) or None
         if name == "sun":

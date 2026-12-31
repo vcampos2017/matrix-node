@@ -2,7 +2,7 @@
 
 The order lives in secrets.py as one line, each card with its seconds:
 
-    "cards": "clock:20, news, tide:8, clock:20, news, greenhouse:6, trend:6, roll:8, clock:20, news, sun:6",
+    "cards": "clock:20, news, tide:8, clock:20, news, greenhouse:6, trend:6, numbers:5, roll:8, clock:20, news, sun:6",
 
     clock        the moon clock (time, date, moon, moonrise/set and sunrise/set taking turns)
     news         what's new on the network: weather alerts (scrolling), a lightning strike,
@@ -14,6 +14,8 @@ The order lives in secrets.py as one line, each card with its seconds:
                  greenhouse cooling or warming 5+ degrees in 2 hours (from Chatty's
                  chatty/trends). Chatty's heads-ups (pressure dropping, frost) also join
                  the news round, whatever the line says.
+    numbers      Chatty's Number Board: today's numbers against her record book ("HIGH / 78F /
+                 12DAY", a record glows gold), then the bottom line (from chatty/numbers)
     roll         roll call: a green or red dot for every node on the network
     sun          today's sunrise and sunset and the day's length (needs latitude/longitude)
 
@@ -27,8 +29,8 @@ Also here: WiFi signal bars from the signal strength (RSSI). Pure Python, tested
 computer.
 """
 
-DEFAULT = "clock, news, tide:8, clock, news, greenhouse:6, trend:6, roll:8, clock, news, sun:6"
-SECONDS = {"clock": 20, "news": 5, "tide": 8, "greenhouse": 6, "trend": 6, "roll": 8, "sun": 6}
+DEFAULT = "clock, news, tide:8, clock, news, greenhouse:6, trend:6, numbers:5, roll:8, clock, news, sun:6"
+SECONDS = {"clock": 20, "news": 5, "tide": 8, "greenhouse": 6, "trend": 6, "numbers": 5, "roll": 8, "sun": 6}
 
 
 def parse(text=None, clock_seconds=None):

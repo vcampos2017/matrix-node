@@ -886,6 +886,54 @@ def test_app_shows_trends():
         time.monotonic_ns = real
 
 
+# ------------------------------------------------------------------ Chatty's Number Board
+
+import chatty_numbers as numbers  # noqa: E402
+
+NUMBERS = {"ts": NOW, "word": "WARM", "cards": [
+    {"lines": ["HIGH", "90F", "REC!"], "arrow": "up", "rec": True},
+    {"lines": ["RAIN", "0.42", "RAINY"], "arrow": "up", "rec": False},
+    {"lines": ["NODES", "4/5", "MISS"], "arrow": "", "rec": False}]}
+
+
+def test_number_cards():
+    c = numbers.cards(NUMBERS)
+    assert [x["lines"] for x in c] == [["HIGH", "90F", "REC!"], ["RAIN", "0.42", "RAINY"],
+                                       ["NODES", "4/5", "MISS"], ["BOTTM", "LINE", "WARM"]]
+    assert c[0]["color"] == numbers.GOLD and c[0]["icon"] == "up"
+    assert [x["icon"] for x in c[1:]] == ["drop", "nodes", "heart"]
+    for card in c:
+        assert card["icon"] in art.ICONS and all(len(x) <= 5 for x in card["lines"])
+    ordinary = dict(NUMBERS, word="")
+    assert len(numbers.cards(ordinary)) == 3                         # no bottom line card
+    assert numbers.cards({"cards": [], "word": "WARM"}) == []        # nothing yet today
+    assert numbers.cards({"cards": [{"lines": ["X"]}, "junk", {"lines": ["A", "TOOLONG"]}]}) == [
+        numbers.card({"lines": ["A", "TOOLO"]})]
+    assert numbers.fresh(NUMBERS, NOW + numbers.STALE + 1) is None
+    assert numbers.fresh(NUMBERS, None) is NUMBERS and numbers.cards(None) == []
+
+
+def test_app_shows_numbers():
+    real = time.monotonic_ns
+    clk = Clock()
+    try:
+        app = make_app(clk, {"ssid": "HomeWiFi", "password": "x", "timezone": "America/Denver",
+                             "mqtt_hosts": "192.168.1.50", "cards": "clock:4, numbers:2"})
+        body = dict(NUMBERS)
+        body["ts"] = int(time.time())
+        fake.BROKER.post("chatty/numbers", body)
+        run(app, clk, 2)
+        shown = []
+        for _ in range(16 * 25):
+            app.step()
+            clk.advance(1 / 25)
+            if app.mode == "card" and (not shown or shown[-1] != app.card["lines"]):
+                shown.append(app.card["lines"])
+        assert ["HIGH", "90F", "REC!"] in shown and ["BOTTM", "LINE", "WARM"] in shown, shown
+    finally:
+        time.monotonic_ns = real
+
+
 # ------------------------------------------------------------------ running for weeks
 
 def test_failed_try_before_a_client_exists_doesnt_spin():
