@@ -67,3 +67,7 @@
   `chatty/numbers` (older than 2 h = skipped): Chatty already cuts each slide to 3 lines of 5 letters
   ("HIGH / 78F / 12DAY"; a record glows gold, "REC!"), then "BOTTM / LINE / WARM" when the day isn't ordinary.
   Card name `numbers` in the `cards` line (in DEFAULT after trend). Preview: `numbers-*` pictures.
+- Windows update script (2027-01-01): `scripts/update_board.cmd` (double-click on the Dell) finds the
+  CIRCUITPY drive by label, robocopies code.py + chatty_*.mpy that differ (/FFT /DST, no /MIR: secrets.py,
+  lib, fonts, moon untouched), offers to delete chatty_*.py that would beat a new .mpy. Keep CRLF
+  (`.gitattributes` `*.cmd -text`; a test checks). Then RESET once.

@@ -829,6 +829,27 @@ def test_precompiled_files_match_the_code():
             assert os.path.exists(os.path.join(ROOT, "CIRCUITPY_MPY", line[:-3] + ".mpy")), line
 
 
+def test_windows_update_script_is_safe():
+    """scripts/update_board.cmd: CRLF (cmd needs it), copies only what the board runs,
+    never deletes or mirrors, finds the drive by name."""
+    raw = open(os.path.join(ROOT, "scripts", "update_board.cmd"), "rb").read()
+    assert b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b""), "keep CRLF endings"
+    raw.decode("ascii")
+    text = raw.decode().lower()
+    assert "circuitpy_mpy" in text and "filesystemlabel circuitpy" in text
+    assert "code.py chatty_*.mpy" in text
+    code = [ln for ln in text.splitlines() if not ln.lstrip().startswith("rem")]
+    robo = [ln for ln in code if ln.startswith("robocopy ")]
+    assert len(robo) == 1, robo
+    for bad in ("/mir", "/purge", "/move", "/e "):
+        assert bad not in robo[0], bad
+    for bad in ("rd /s", "rmdir", "format ", "secrets.py"):
+        assert not any(bad in ln for ln in code), bad
+    # Only chatty_*.py that have a new .mpy are ever offered for deleting.
+    dels = [ln.strip() for ln in text.splitlines() if ln.strip().startswith(("del ", "for %%f in (!strays!) do del"))]
+    assert dels and all("!strays!" in ln for ln in dels), dels
+
+
 TIDES_NOW = _noaa(("2026-11-17 14:06", "1.712", "H"), ("2026-11-17 20:48", "0.402", "L"),
                   ("2026-11-18 03:30", "1.905", "H"), ("2026-11-18 10:12", "-0.150", "L"),
                   ("2026-11-18 16:40", "1.600", "H"), ("2026-11-18 23:02", "0.500", "L"))
