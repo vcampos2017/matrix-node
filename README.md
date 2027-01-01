@@ -89,6 +89,10 @@ Moon Phase Clock by Phil 'PaintYourDragon' Burgess for Adafruit Industries, MIT 
    left on the drive: the board uses a `.py` before an `.mpy` of the same name. Keep the
    `fonts` and `moon` folders that are already there. (`CIRCUITPY/` holds the readable
    source; after changing it, rebuild with `bash scripts/build_mpy.sh <mpy-cross>`.)
+   On Windows, `scripts/update_board.cmd` does this step for you: double-click it with the
+   board plugged in. It finds the CIRCUITPY drive by name, copies only the files that changed
+   (robocopy, nothing on the board is deleted), offers to delete stray `chatty_*.py` files,
+   and then you press RESET once. Drag a folder of `.mpy` files onto it to copy from there.
 4. Add `timezone` and `mqtt_hosts` (Chatty's home address) to `secrets.py`, like
    `secrets_example.py`. Latitude and longitude are optional (moonrise / moonset, sunrise /
    sunset). `cards` is optional too.
